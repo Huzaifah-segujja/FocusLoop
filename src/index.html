@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com;">
+  <title>FocusLoop - Smart Focus Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #ffffff;
+      min-height: 100vh;
+    }
+
+    #root {
+      min-height: 100vh;
+    }
+
+    /* App Container */
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 240px;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      padding: 24px 16px;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      margin-bottom: 32px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo-text {
+      font-size: 20px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 4px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      padding: 32px;
+      overflow-y: auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 32px;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .date {
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 14px;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .stat-card.focus {
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.2) 0%, rgba(118, 75, 162, 0.2) 100%);
+      border-color: rgba(102, 126, 234, 0.3);
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.6);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+    }
+
+    .stat-value.productive { color: #4ade80; }
+    .stat-value.unproductive { color: #f87171; }
+    .stat-value.neutral { color: #fbbf24; }
+
+    .stat-unit {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.5);
+      margin-left: 4px;
+    }
+
+    /* Chart Section */
+    .section {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 24px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    /* Activity List */
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .activity-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 12px;
+      transition: all 0.2s;
+    }
+
+    .activity-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .activity-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .activity-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .activity-icon.productive { background: rgba(74, 222, 128, 0.2); }
+    .activity-icon.unproductive { background: rgba(248, 113, 113, 0.2); }
+    .activity-icon.neutral { background: rgba(251, 191, 36, 0.2); }
+
+    .activity-name {
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .activity-category {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      text-transform: capitalize;
+    }
+
+    .activity-category.productive { 
+      background: rgba(74, 222, 128, 0.2); 
+      color: #4ade80;
+    }
+    .activity-category.unproductive { 
+      background: rgba(248, 113, 113, 0.2); 
+      color: #f87171;
+    }
+    .activity-category.neutral { 
+      background: rgba(251, 191, 36, 0.2); 
+      color: #fbbf24;
+    }
+
+    .activity-time {
+      text-align: right;
+    }
+
+    .activity-duration {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .activity-bar {
+      width: 100px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .activity-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+    }
+
+    .activity-bar-fill.productive { background: #4ade80; }
+    .activity-bar-fill.unproductive { background: #f87171; }
+    .activity-bar-fill.neutral { background: #fbbf24; }
+
+    /* Category buttons for reclassification */
+    .category-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .category-btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      transition: all 0.2s;
+      opacity: 0.6;
+    }
+
+    .category-btn:hover {
+      opacity: 1;
+    }
+
+    .category-btn.productive {
+      background: rgba(74, 222, 128, 0.2);
+      color: #4ade80;
+    }
+
+    .category-btn.unproductive {
+      background: rgba(248, 113, 113, 0.2);
+      color: #f87171;
+    }
+
+    .category-btn.neutral {
+      background: rgba(251, 191, 36, 0.2);
+      color: #fbbf24;
+    }
+
+    .category-btn.active {
+      opacity: 1;
+      box-shadow: 0 0 0 2px currentColor;
+    }
+
+    /* Focus Score Circle */
+    .focus-score-container {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .focus-circle {
+      position: relative;
+      width: 120px;
+      height: 120px;
+    }
+
+    .focus-circle svg {
+      transform: rotate(-90deg);
+    }
+
+    .focus-circle-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.1);
+      stroke-width: 8;
+    }
+
+    .focus-circle-progress {
+      fill: none;
+      stroke: url(#gradient);
+      stroke-width: 8;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.5s ease;
+    }
+
+    .focus-score-value {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    /* Loading State */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    /* Hourly Chart */
+    .hourly-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 150px;
+      padding-top: 20px;
+    }
+
+    .hour-bar {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hour-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hour-segment {
+      width: 100%;
+      border-radius: 2px;
+      min-height: 2px;
+    }
+
+    .hour-segment.productive { background: #4ade80; }
+    .hour-segment.unproductive { background: #f87171; }
+    .hour-segment.neutral { background: #fbbf24; }
+
+    .hour-label {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.4);
+      margin-top: 8px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 48px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    /* Tracking indicator */
+    .tracking-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: rgba(74, 222, 128, 0.1);
+      border-radius: 20px;
+      font-size: 13px;
+    }
+
+    .tracking-dot {
+      width: 8px;
+      height: 8px;
+      background: #4ade80;
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // App icon component
+    const AppIcon = ({ appName, category }) => {
+      const getEmoji = (name) => {
+        const lower = name.toLowerCase();
+        if (lower.includes('code') || lower.includes('studio')) return '💻';
+        if (lower.includes('chrome') || lower.includes('firefox') || lower.includes('edge')) return '🌐';
+        if (lower.includes('word') || lower.includes('docs')) return '📝';
+        if (lower.includes('excel') || lower.includes('sheets')) return '📊';
+        if (lower.includes('powerpoint') || lower.includes('slides')) return '📽️';
+        if (lower.includes('slack') || lower.includes('teams')) return '💬';
+        if (lower.includes('spotify') || lower.includes('music')) return '🎵';
+        if (lower.includes('youtube')) return '▶️';
+        if (lower.includes('discord')) return '🎮';
+        if (lower.includes('terminal') || lower.includes('powershell')) return '⌨️';
+        if (lower.includes('figma') || lower.includes('photoshop')) return '🎨';
+        if (lower.includes('notion') || lower.includes('obsidian')) return '📓';
+        return '📱';
+      };
+
+      return (
+        <div className={`activity-icon ${category}`}>
+          {getEmoji(appName)}
+        </div>
+      );
+    };
+
+    // Focus Score Circle
+    const FocusScore = ({ score }) => {
+      const circumference = 2 * Math.PI * 52;
+      const offset = circumference - (score / 100) * circumference;
+
+      return (
+        <div className="focus-circle">
+          <svg width="120" height="120">
+            <defs>
+              <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#667eea" />
+                <stop offset="100%" stopColor="#764ba2" />
+              </linearGradient>
+            </defs>
+            <circle className="focus-circle-bg" cx="60" cy="60" r="52" />
+            <circle 
+              className="focus-circle-progress" 
+              cx="60" 
+              cy="60" 
+              r="52"
+              strokeDasharray={circumference}
+              strokeDashoffset={offset}
+            />
+          </svg>
+          <div className="focus-score-value">{score}%</div>
+        </div>
+      );
+    };
+
+    // Hourly Chart Component
+    const HourlyChart = ({ data }) => {
+      const maxMinutes = Math.max(
+        ...Object.values(data).map(h => h.productive + h.unproductive + h.neutral),
+        1
+      );
+
+      return (
+        <div className="hourly-chart">
+          {Object.entries(data).map(([hour, values]) => {
+            const total = values.productive + values.unproductive + values.neutral;
+            const scale = total > 0 ? 100 / maxMinutes : 0;
+            
+            return (
+              <div key={hour} className="hour-bar">
+                <div className="hour-stack" style={{ height: `${total * scale}px` }}>
+                  {values.productive > 0 && (
+                    <div 
+                      className="hour-segment productive" 
+                      style={{ height: `${(values.productive / total) * 100}%` }}
+                    />
+                  )}
+                  {values.neutral > 0 && (
+                    <div 
+                      className="hour-segment neutral" 
+                      style={{ height: `${(values.neutral / total) * 100}%` }}
+                    />
+                  )}
+                  {values.unproductive > 0 && (
+                    <div 
+                      className="hour-segment unproductive" 
+                      style={{ height: `${(values.unproductive / total) * 100}%` }}
+                    />
+                  )}
+                </div>
+                {parseInt(hour) % 3 === 0 && (
+                  <span className="hour-label">{hour}:00</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      );
+    };
+
+    // Activity Item Component
+    const ActivityItem = ({ activity, maxMinutes, onReclassify }) => {
+      const percentage = maxMinutes > 0 ? (activity.minutes / maxMinutes) * 100 : 0;
+
+      return (
+        <div className="activity-item">
+          <div className="activity-info">
+            <AppIcon appName={activity.app_name} category={activity.category} />
+            <div>
+              <div className="activity-name">{activity.app_name}</div>
+              <span className={`activity-category ${activity.category}`}>
+                {activity.category}
+              </span>
+            </div>
+          </div>
+          <div className="category-buttons">
+            <button 
+              className={`category-btn productive ${activity.category === 'productive' ? 'active' : ''}`}
+              onClick={() => onReclassify(activity.app_name, 'productive')}
+              title="Mark as productive"
+            >
+              ✓
+            </button>
+            <button 
+              className={`category-btn neutral ${activity.category === 'neutral' ? 'active' : ''}`}
+              onClick={() => onReclassify(activity.app_name, 'neutral')}
+              title="Mark as neutral"
+            >
+              −
+            </button>
+            <button 
+              className={`category-btn unproductive ${activity.category === 'unproductive' ? 'active' : ''}`}
+              onClick={() => onReclassify(activity.app_name, 'unproductive')}
+              title="Mark as unproductive"
+            >
+              ✗
+            </button>
+          </div>
+          <div className="activity-time">
+            <div className="activity-duration">{activity.minutes} min</div>
+            <div className="activity-bar">
+              <div 
+                className={`activity-bar-fill ${activity.category}`}
+                style={{ width: `${percentage}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // Main Dashboard Component
+    const Dashboard = () => {
+      const [activities, setActivities] = useState([]);
+      const [summary, setSummary] = useState({ productive: 0, unproductive: 0, neutral: 0, total: 0, focusScore: 0 });
+      const [hourlyData, setHourlyData] = useState({});
+      const [loading, setLoading] = useState(true);
+      const [activeTab, setActiveTab] = useState('dashboard');
+
+      const loadData = async () => {
+        try {
+          const [activitiesData, summaryData, hourlyBreakdown] = await Promise.all([
+            window.focusLoop.getTodayActivities(),
+            window.focusLoop.getActivitySummary(),
+            window.focusLoop.getHourlyBreakdown()
+          ]);
+          
+          setActivities(activitiesData);
+          setSummary(summaryData);
+          setHourlyData(hourlyBreakdown);
+          setLoading(false);
+        } catch (error) {
+          console.error('Error loading data:', error);
+          setLoading(false);
+        }
+      };
+
+      useEffect(() => {
+        loadData();
+        // Refresh data every 10 seconds
+        const interval = setInterval(loadData, 10000);
+        return () => clearInterval(interval);
+      }, []);
+
+      const handleReclassify = async (appName, category) => {
+        await window.focusLoop.updateClassification(appName, category);
+        loadData(); // Refresh data after reclassification
+      };
+
+      const formatDate = () => {
+        return new Date().toLocaleDateString('en-GB', { 
+          weekday: 'long', 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric' 
+        });
+      };
+
+      const maxMinutes = activities.length > 0 
+        ? Math.max(...activities.map(a => a.minutes)) 
+        : 0;
+
+      return (
+        <div className="app">
+          <aside className="sidebar">
+            <div className="logo">
+              <div className="logo-icon">🎯</div>
+              <span className="logo-text">FocusLoop</span>
+            </div>
+            <nav>
+              <div 
+                className={`nav-item ${activeTab === 'dashboard' ? 'active' : ''}`}
+                onClick={() => setActiveTab('dashboard')}
+              >
+                📊 Dashboard
+              </div>
+              <div 
+                className={`nav-item ${activeTab === 'activities' ? 'active' : ''}`}
+                onClick={() => setActiveTab('activities')}
+              >
+                📋 Activities
+              </div>
+              <div 
+                className={`nav-item ${activeTab === 'insights' ? 'active' : ''}`}
+                onClick={() => setActiveTab('insights')}
+              >
+                💡 Insights
+              </div>
+            </nav>
+          </aside>
+
+          <main className="main">
+            <header className="header">
+              <div>
+                <h1>Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 18 ? 'Afternoon' : 'Evening'}, Huzaifah</h1>
+                <p className="date">{formatDate()}</p>
+              </div>
+              <div className="tracking-status">
+                <div className="tracking-dot"></div>
+                Tracking active
+              </div>
+            </header>
+
+            {loading ? (
+              <div className="loading">Loading your focus data...</div>
+            ) : (
+              <>
+                {/* Stats Grid */}
+                <div className="stats-grid">
+                  <div className="stat-card focus">
+                    <div className="stat-label">Focus Score</div>
+                    <div className="stat-value">{summary.focusScore}<span className="stat-unit">%</span></div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-label">Productive Time</div>
+                    <div className="stat-value productive">{summary.productive}<span className="stat-unit">min</span></div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-label">Distracted Time</div>
+                    <div className="stat-value unproductive">{summary.unproductive}<span className="stat-unit">min</span></div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-label">Total Tracked</div>
+                    <div className="stat-value">{summary.total}<span className="stat-unit">min</span></div>
+                  </div>
+                </div>
+
+                {/* Hourly Breakdown */}
+                <div className="section">
+                  <div className="section-header">
+                    <h2 className="section-title">Today's Timeline</h2>
+                    <div style={{ display: 'flex', gap: '16px', fontSize: '12px' }}>
+                      <span><span style={{ color: '#4ade80' }}>●</span> Productive</span>
+                      <span><span style={{ color: '#fbbf24' }}>●</span> Neutral</span>
+                      <span><span style={{ color: '#f87171' }}>●</span> Unproductive</span>
+                    </div>
+                  </div>
+                  {Object.keys(hourlyData).length > 0 ? (
+                    <HourlyChart data={hourlyData} />
+                  ) : (
+                    <div className="empty-state">
+                      <div className="empty-state-icon">📈</div>
+                      <p>Timeline will appear as you use your computer</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Activity List */}
+                <div className="section">
+                  <div className="section-header">
+                    <h2 className="section-title">App Usage</h2>
+                    <span style={{ fontSize: '13px', color: 'rgba(255,255,255,0.5)' }}>
+                      Click buttons to reclassify
+                    </span>
+                  </div>
+                  {activities.length > 0 ? (
+                    <div className="activity-list">
+                      {activities.slice(0, 10).map((activity, index) => (
+                        <ActivityItem 
+                          key={index} 
+                          activity={activity} 
+                          maxMinutes={maxMinutes}
+                          onReclassify={handleReclassify}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="empty-state">
+                      <div className="empty-state-icon">🎯</div>
+                      <p>No activity tracked yet. Start using your apps!</p>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </main>
+        </div>
+      );
+    };
+
+    // Render the app
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<Dashboard />);
+  </script>
+</body>
+</html>
